@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Light Reference</title>
+    <script type="module" crossorigin src="./assets/index-te_cueD6.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-D2QBUnFm.css">
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="viewport" aria-label="3D view"></canvas>
+
+      <!-- While looking through a camera: its picture's frame, darkened outside (passepartout),
+           with the composition guides. Never in the PNG (only the 3D scene is). -->
+      <div id="camera-frame" class="camera-frame" aria-hidden="true" hidden>
+        <svg class="guides" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <g data-guide="thirds"><path d="M33.333 0V100M66.667 0V100M0 33.333H100M0 66.667H100" /></g>
+          <g data-guide="golden"><path d="M38.197 0V100M61.803 0V100M0 38.197H100M0 61.803H100" /></g>
+          <g data-guide="centre"><path d="M50 0V100M0 50H100" /></g>
+        </svg>
+      </div>
+
+      <div id="toolbar" class="toolbar tool">
+        <button id="edit-menu-button" class="menu-button" type="button" popovertarget="edit-menu" aria-haspopup="menu"><span data-i18n="menu.edit"></span><span aria-hidden="true">▾</span></button>
+        <div id="edit-menu" class="menu" popover role="menu">
+          <button id="undo" type="button" role="menuitem" data-i18n-title="edit.undo.hint"><span data-i18n="edit.undo"></span><kbd>Ctrl+Z</kbd></button>
+          <button id="redo" type="button" role="menuitem" data-i18n-title="edit.redo.hint"><span data-i18n="edit.redo"></span><kbd>Ctrl+Shift+Z</kbd></button>
+        </div>
+        <button id="view-menu-button" class="menu-button" type="button" popovertarget="view-menu" aria-haspopup="menu"><span data-i18n="menu.view"></span><span aria-hidden="true">▾</span></button>
+        <div id="view-menu" class="menu" popover role="menu">
+          <button id="frame-selected" type="button" role="menuitem" data-i18n-title="view.frame.selected.hint" disabled><span data-i18n="view.frame.selected"></span><kbd>F</kbd></button>
+          <button id="frame-all" type="button" role="menuitem" data-i18n-title="view.frame.all.hint" disabled><span data-i18n="view.frame.all"></span><kbd>Home</kbd></button>
+          <button id="reset-view" type="button" role="menuitem" data-i18n-title="camera.reset.hint" disabled><span data-i18n="camera.reset"></span><kbd>Shift+Home</kbd></button>
+          <hr />
+          <button id="camera-look" type="button" role="menuitem"><span id="camera-look-label" data-i18n="camera.leave"></span><kbd>0</kbd></button>
+          <button id="camera-to-view-menu" type="button" role="menuitem" data-i18n-title="camera.toview.hint"><span data-i18n="camera.toview"></span><kbd>Ctrl+Alt+0</kbd></button>
+        </div>
+        <button id="reset-all" type="button" data-i18n="reset.all" data-i18n-title="reset.all.hint" disabled></button>
+        <!-- Menus: popovers anchored below their button (placed by main.ts), closed by any choice. -->
+        <button id="file-menu-button" class="menu-button" type="button" popovertarget="file-menu" aria-haspopup="menu"><span data-i18n="menu.file"></span><span aria-hidden="true">▾</span></button>
+        <div id="file-menu" class="menu" popover role="menu">
+          <button id="project-open" type="button" role="menuitem" data-i18n-title="project.open.hint" disabled><span data-i18n="project.open"></span><kbd>Ctrl+O</kbd></button>
+          <button id="project-save" type="button" role="menuitem" data-i18n-title="project.save.hint" disabled><span data-i18n="project.save"></span><kbd>Ctrl+S</kbd></button>
+          <button id="export-png" type="button" role="menuitem" data-i18n-title="export.png.hint" disabled><span data-i18n="export.png"></span><kbd>P</kbd></button>
+        </div>
+        <input id="project-file" type="file" accept=".lightref" hidden />
+        <button id="tools-hide" type="button" data-i18n="tools.hide" data-i18n-title="tools.hide.hint" disabled></button>
+        <button id="help-menu-button" class="menu-button" type="button" popovertarget="help-menu" aria-haspopup="menu"><span data-i18n="menu.help"></span><span aria-hidden="true">▾</span></button>
+        <div id="help-menu" class="menu" popover role="menu">
+          <button id="help-open" type="button" role="menuitem" data-i18n-title="help.hint"><span data-i18n="help.button"></span><kbd>?</kbd></button>
+          <button id="guide-open-menu" type="button" role="menuitem" data-i18n-title="guide.hint"><span data-i18n="guide.button"></span></button>
+          <button id="credits-open" type="button" role="menuitem"><span data-i18n="credits.button"></span></button>
+        </div>
+        <select id="language-select" data-i18n-aria-label="language.label" data-i18n-title="language.label"></select>
+      </div>
+
+      <!-- What is selected in the view, and the gizmo's tool (keys G / R / S). -->
+      <div id="selection-bar" class="selection-bar tool" hidden>
+        <span id="selection-name" class="selection-name"></span>
+        <div class="segmented" role="group" data-i18n-aria-label="tool.label">
+          <button id="tool-move" type="button" aria-pressed="true" data-i18n-title="tool.move.hint"><span data-i18n="tool.move"></span><kbd>G</kbd></button>
+          <button id="tool-rotate" type="button" aria-pressed="false" data-i18n-title="tool.rotate.hint"><span data-i18n="tool.rotate"></span><kbd>R</kbd></button>
+          <button id="tool-scale" type="button" aria-pressed="false" data-i18n-title="tool.scale.hint"><span data-i18n="tool.scale"></span><kbd>S</kbd></button>
+        </div>
+        <button id="selection-clear" type="button" data-i18n-aria-label="selection.clear" data-i18n-title="selection.clear">×</button>
+      </div>
+
+      <aside id="panel" class="panel tool" hidden>
+        <button id="panel-toggle" class="panel-toggle" type="button" aria-expanded="true" aria-controls="panel-body" data-i18n="panel.title" data-i18n-title="panel.toggle.hint"></button>
+        <div id="panel-body" class="panel-body">
+          <!-- Scene overview (Blender: Outliner): one row per object (built by main.ts). A click selects
+               it, here and in the view; its properties show below. -->
+          <section id="outliner" class="outliner" aria-labelledby="outliner-title">
+            <div class="outliner-head">
+              <h2 id="outliner-title" class="panel-heading" data-i18n="outliner.title"></h2>
+              <!-- Add a model (the standard models, filled by main.ts, then an own file) or a light. -->
+              <button id="model-add" class="menu-button" type="button" popovertarget="add-menu" aria-haspopup="menu" data-i18n-title="outliner.add.hint" disabled><span data-i18n="outliner.add"></span><span aria-hidden="true">▾</span></button>
+              <div id="add-menu" class="menu" popover role="menu">
+                <hr />
+                <button id="model-add-file" type="button" role="menuitem"><span data-i18n="outliner.add.file"></span><kbd>O</kbd></button>
+                <hr />
+                <button id="lamp-add-directional" type="button" role="menuitem"><span data-i18n="outliner.add.directional"></span></button>
+                <button id="lamp-add-spot" type="button" role="menuitem"><span data-i18n="outliner.add.spot"></span></button>
+                <button id="lamp-add-point" type="button" role="menuitem"><span data-i18n="outliner.add.point"></span></button>
+              </div>
+              <input id="model-add-input" type="file" accept=".glb,.gltf,.obj,model/gltf-binary,model/gltf+json,model/obj" hidden />
+            </div>
+            <ul id="outliner-list" class="outliner-list" data-i18n-aria-label="outliner.title"></ul>
+            <!-- What can be done with one object: opened by its ⋯ button or a right click (main.ts fills it). -->
+            <div id="object-menu" class="menu object-menu" popover role="menu"></div>
+          </section>
+          <!-- Properties of the active object (the one last selected; it stays when the view's selection is cleared). -->
+          <div id="properties" class="properties" aria-labelledby="properties-title">
+          <h2 id="properties-title" class="panel-heading properties-title"></h2>
+          <div id="group-light" class="props" data-props="lamp">
+            <section data-i18n-aria-label="group.light">
+              <button id="guide-open" class="guide-open" type="button" data-i18n="guide.button" data-i18n-title="guide.hint"></button>
+              <div class="slider">
+                <label for="light-type" data-i18n="light.type" data-i18n-title="light.type.hint"></label>
+                <select id="light-type" data-i18n-title="light.type.hint">
+                  <option value="directional" data-i18n="light.type.directional"></option>
+                  <option value="spot" data-i18n="light.type.spot"></option>
+                  <option value="point" data-i18n="light.type.point"></option>
+                </select>
+              </div>
+              <div class="slider">
+                <label for="light-azimuth" data-i18n="light.azimuth" data-i18n-title="light.azimuth.hint"></label>
+                <input id="light-azimuth" type="range" data-i18n-title="light.azimuth.hint" />
+                <output id="light-azimuth-value" for="light-azimuth"></output>
+              </div>
+              <div class="slider">
+                <label for="light-elevation" data-i18n="light.elevation" data-i18n-title="light.elevation.hint"></label>
+                <input id="light-elevation" type="range" data-i18n-title="light.elevation.hint" />
+                <output id="light-elevation-value" for="light-elevation"></output>
+              </div>
+              <div class="slider">
+                <label for="light-distance" data-i18n="light.distance" data-i18n-title="light.distance.hint"></label>
+                <input id="light-distance" type="range" data-i18n-title="light.distance.hint" />
+                <output id="light-distance-value" for="light-distance"></output>
+              </div>
+              <!-- A model (the light faces its middle and moves with it) or the light's own point. -->
+              <div class="slider">
+                <label for="light-aim" data-i18n="light.aim" data-i18n-title="light.aim.hint"></label>
+                <select id="light-aim" data-i18n-title="light.aim.hint"></select>
+              </div>
+              <!-- Shown only for the lamp types listed in data-types. -->
+              <div class="slider" data-types="spot">
+                <label for="light-cone" data-i18n="light.cone" data-i18n-title="light.cone.hint"></label>
+                <input id="light-cone" type="range" data-i18n-title="light.cone.hint" />
+                <output id="light-cone-value" for="light-cone"></output>
+              </div>
+              <div class="slider" data-types="spot">
+                <label for="light-softness" data-i18n="light.softness" data-i18n-title="light.softness.hint"></label>
+                <input id="light-softness" type="range" data-i18n-title="light.softness.hint" />
+                <output id="light-softness-value" for="light-softness"></output>
+              </div>
+              <div class="slider">
+                <label for="light-intensity" data-i18n="light.intensity" data-i18n-title="light.intensity.hint"></label>
+                <input id="light-intensity" type="range" data-i18n-title="light.intensity.hint" />
+                <output id="light-intensity-value" for="light-intensity"></output>
+              </div>
+              <div class="slider" data-types="spot point">
+                <label for="light-keep" data-i18n="light.keep" data-i18n-title="light.keep.hint"></label>
+                <select id="light-keep" data-i18n-title="light.keep.hint">
+                  <option value="target" data-i18n="light.keep.target"></option>
+                  <option value="source" data-i18n="light.keep.source"></option>
+                </select>
+              </div>
+              <div class="slider color-row">
+                <label for="light-color" data-i18n="light.color"></label>
+                <button type="button" class="color-swatch" popovertarget="color-picker" aria-haspopup="dialog" aria-expanded="false" data-color-for="light-color" data-i18n-aria-label="color.pick" data-i18n-title="color.pick"></button>
+                <input id="light-color" class="color-hex" type="text" spellcheck="false" autocomplete="off" maxlength="7" />
+              </div>
+              <label class="check" data-i18n-title="lamp.shadow.hint">
+                <input id="light-shadow" type="checkbox" />
+                <span data-i18n="lamp.shadow"></span>
+              </label>
+              <button id="light-reset" type="button" data-i18n="light.reset" data-i18n-title="light.reset.hint"></button>
+            </section>
+          </div>
+          <div id="group-model" class="props" data-props="model" hidden>
+            <!-- Sections: which model · where it stands (all transforms) · how it looks · actions.
+                 Built to become the properties of a selected model once there are several (It. 6f/6g). -->
+            <section data-i18n-aria-label="model.section.source">
+              <!-- Standard models (from src/models.ts), then the own file once one is open. -->
+              <div class="slider">
+                <label for="model-select" data-i18n="model.choose" data-i18n-title="model.choose.hint"></label>
+                <select id="model-select" data-i18n-title="model.choose.hint" disabled></select>
+              </div>
+              <p class="model-info"><span data-i18n="model.height"></span> <span id="model-height"></span></p>
+              <div class="buttons">
+                <button id="model-open" type="button" data-i18n="model.open" data-i18n-title="model.open.hint" disabled></button>
+              </div>
+              <input id="model-file" type="file" accept=".glb,.gltf,.obj,model/gltf-binary,model/gltf+json,model/obj" hidden />
+            </section>
+            <section aria-labelledby="model-place-title">
+              <h3 id="model-place-title" data-i18n="model.section.place"></h3>
+              <div class="subgroup" role="group" data-i18n-aria-label="model.rotation">
+                <div class="slider">
+                  <label for="model-turn" data-i18n="model.turn" data-i18n-title="model.turn.hint"></label>
+                  <input id="model-turn" type="range" data-i18n-title="model.turn.hint" />
+                  <output id="model-turn-value" for="model-turn"></output>
+                </div>
+                <div class="slider">
+                  <label for="model-tilt" data-i18n="model.tilt" data-i18n-title="model.tilt.hint"></label>
+                  <input id="model-tilt" type="range" data-i18n-title="model.tilt.hint" />
+                  <output id="model-tilt-value" for="model-tilt"></output>
+                </div>
+                <div class="slider">
+                  <label for="model-roll" data-i18n="model.roll" data-i18n-title="model.roll.hint"></label>
+                  <input id="model-roll" type="range" data-i18n-title="model.roll.hint" />
+                  <output id="model-roll-value" for="model-roll"></output>
+                </div>
+              </div>
+              <div class="subgroup">
+                <div class="slider">
+                  <label for="model-scale" data-i18n="model.scale"></label>
+                  <input id="model-scale" type="range" />
+                  <output id="model-scale-value" for="model-scale"></output>
+                </div>
+              </div>
+              <div class="subgroup" role="group" data-i18n-aria-label="model.position">
+                <div class="slider">
+                  <label for="model-x" data-i18n="model.x"></label>
+                  <input id="model-x" type="range" />
+                  <output id="model-x-value" for="model-x"></output>
+                </div>
+                <div class="slider">
+                  <label for="model-y" data-i18n="model.y"></label>
+                  <input id="model-y" type="range" />
+                  <output id="model-y-value" for="model-y"></output>
+                </div>
+                <div class="slider">
+                  <label for="model-z" data-i18n="model.z"></label>
+                  <input id="model-z" type="range" />
+                  <output id="model-z-value" for="model-z"></output>
+                </div>
+              </div>
+              <div class="buttons">
+                <button id="model-floor" type="button" data-i18n="model.floor" data-i18n-title="model.floor.hint"></button>
+                <button id="model-reset" type="button" data-i18n="model.reset" data-i18n-title="model.reset.hint"></button>
+              </div>
+            </section>
+            <section aria-labelledby="model-look-title">
+              <h3 id="model-look-title" data-i18n="model.section.look"></h3>
+              <div class="slider color-row">
+                <label for="model-color" data-i18n="light.color" data-i18n-title="model.color.hint"></label>
+                <button type="button" class="color-swatch" popovertarget="color-picker" aria-haspopup="dialog" aria-expanded="false" data-color-for="model-color" data-i18n-aria-label="color.pick" data-i18n-title="color.pick"></button>
+                <input id="model-color" class="color-hex" type="text" spellcheck="false" autocomplete="off" maxlength="7" data-i18n-title="model.color.hint" />
+              </div>
+              <div class="buttons swatches" role="group" data-i18n-aria-label="model.color.presets"></div>
+            </section>
+          </div>
+          <div id="group-camera" class="props" data-props="camera" hidden>
+            <section data-i18n-aria-label="camera.section.picture">
+              <div class="slider">
+                <label for="camera-format" data-i18n="camera.format" data-i18n-title="camera.format.hint"></label>
+                <select id="camera-format" data-i18n-title="camera.format.hint">
+                  <option value="3:2">3 : 2</option>
+                  <option value="4:3">4 : 3</option>
+                  <option value="5:4">5 : 4</option>
+                  <option value="1:1" data-i18n="camera.format.square"></option>
+                  <option value="16:9">16 : 9</option>
+                  <option value="iso" data-i18n="camera.format.iso"></option>
+                </select>
+              </div>
+              <div class="slider" id="camera-orientation-row">
+                <span class="label" data-i18n="camera.orientation"></span>
+                <div class="segmented" role="group" data-i18n-aria-label="camera.orientation">
+                  <button id="camera-landscape" type="button" aria-pressed="true" data-i18n="camera.landscape"></button>
+                  <button id="camera-portrait" type="button" aria-pressed="false" data-i18n="camera.portrait"></button>
+                </div>
+              </div>
+              <div class="slider">
+                <label for="camera-focal" data-i18n="camera.focal" data-i18n-title="camera.focal.hint"></label>
+                <input id="camera-focal" type="range" data-i18n-title="camera.focal.hint" />
+                <output id="camera-focal-value" for="camera-focal"></output>
+              </div>
+            </section>
+            <section aria-labelledby="camera-frame-title">
+              <h3 id="camera-frame-title" data-i18n="camera.section.frame" data-i18n-title="camera.section.frame.hint"></h3>
+              <label class="check">
+                <input id="guide-thirds" type="checkbox" />
+                <span data-i18n="guide.thirds"></span>
+              </label>
+              <label class="check">
+                <input id="guide-golden" type="checkbox" />
+                <span data-i18n="guide.golden"></span>
+              </label>
+              <label class="check">
+                <input id="guide-centre" type="checkbox" />
+                <span data-i18n="guide.centre"></span>
+              </label>
+              <div class="slider">
+                <label for="camera-passepartout" data-i18n="camera.passepartout" data-i18n-title="camera.passepartout.hint"></label>
+                <input id="camera-passepartout" type="range" data-i18n-title="camera.passepartout.hint" />
+                <output id="camera-passepartout-value" for="camera-passepartout"></output>
+              </div>
+            </section>
+            <section data-i18n-aria-label="camera.section.navigation">
+              <label class="check" data-i18n-title="camera.follow.hint">
+                <input id="camera-follow" type="checkbox" checked />
+                <span data-i18n="camera.follow"></span>
+              </label>
+              <div class="buttons">
+                <button id="camera-to-view" type="button" data-i18n="camera.toview" data-i18n-title="camera.toview.hint"></button>
+              </div>
+            </section>
+          </div>
+          </div>
+          <!-- Belongs to no object: light from all around, backdrop, floor. -->
+          <details id="group-environment" class="group">
+            <summary data-i18n="group.environment"></summary>
+            <section aria-labelledby="sky-title">
+              <h3 id="sky-title" data-i18n="sky.title" data-i18n-title="sky.hint"></h3>
+              <div class="slider">
+                <label for="sky-intensity" data-i18n="light.intensity"></label>
+                <input id="sky-intensity" type="range" />
+                <output id="sky-intensity-value" for="sky-intensity"></output>
+              </div>
+              <div class="slider color-row">
+                <label for="sky-color" data-i18n="sky.color"></label>
+                <button type="button" class="color-swatch" popovertarget="color-picker" aria-haspopup="dialog" aria-expanded="false" data-color-for="sky-color" data-i18n-aria-label="color.pick" data-i18n-title="color.pick"></button>
+                <input id="sky-color" class="color-hex" type="text" spellcheck="false" autocomplete="off" maxlength="7" />
+              </div>
+              <div class="slider">
+                <label for="sky-ground-mode" data-i18n="sky.ground" data-i18n-title="sky.ground.hint"></label>
+                <select id="sky-ground-mode" data-i18n-title="sky.ground.hint">
+                  <option value="own" data-i18n="sky.ground.own"></option>
+                  <option value="floor" data-i18n="sky.ground.floor"></option>
+                  <option value="off" data-i18n="sky.ground.off"></option>
+                </select>
+              </div>
+              <!-- Only for an own ground colour. -->
+              <div class="slider color-row" id="sky-ground-row">
+                <label for="sky-ground" data-i18n="sky.ground.color"></label>
+                <button type="button" class="color-swatch" popovertarget="color-picker" aria-haspopup="dialog" aria-expanded="false" data-color-for="sky-ground" data-i18n-aria-label="color.pick" data-i18n-title="color.pick"></button>
+                <input id="sky-ground" class="color-hex" type="text" spellcheck="false" autocomplete="off" maxlength="7" />
+              </div>
+            </section>
+            <section aria-labelledby="background-title">
+              <h3 id="background-title" data-i18n="background.title"></h3>
+              <div class="slider color-row">
+                <label for="background-color" data-i18n="light.color"></label>
+                <button type="button" class="color-swatch" popovertarget="color-picker" aria-haspopup="dialog" aria-expanded="false" data-color-for="background-color" data-i18n-aria-label="color.pick" data-i18n-title="color.pick"></button>
+                <input id="background-color" class="color-hex" type="text" spellcheck="false" autocomplete="off" maxlength="7" />
+              </div>
+            </section>
+            <section aria-labelledby="floor-title">
+              <h3 id="floor-title" data-i18n="floor.title"></h3>
+              <label class="check" data-i18n-title="floor.show.hint">
+                <input id="floor-show" type="checkbox" />
+                <span data-i18n="floor.show"></span>
+              </label>
+              <div class="slider color-row">
+                <label for="floor-color" data-i18n="light.color"></label>
+                <button type="button" class="color-swatch" popovertarget="color-picker" aria-haspopup="dialog" aria-expanded="false" data-color-for="floor-color" data-i18n-aria-label="color.pick" data-i18n-title="color.pick"></button>
+                <input id="floor-color" class="color-hex" type="text" spellcheck="false" autocomplete="off" maxlength="7" />
+              </div>
+            </section>
+            <section aria-labelledby="walls-title">
+              <h3 id="walls-title" data-i18n="walls.title"></h3>
+              <div class="slider">
+                <label for="walls-layout" data-i18n="walls.layout" data-i18n-title="walls.layout.hint"></label>
+                <select id="walls-layout" data-i18n-title="walls.layout.hint">
+                  <option value="none" data-i18n="walls.none"></option>
+                  <option value="back" data-i18n="walls.back"></option>
+                  <option value="corner" data-i18n="walls.corner"></option>
+                </select>
+              </div>
+              <div class="slider color-row" id="walls-color-row" hidden>
+                <label for="walls-color" data-i18n="light.color"></label>
+                <button type="button" class="color-swatch" popovertarget="color-picker" aria-haspopup="dialog" aria-expanded="false" data-color-for="walls-color" data-i18n-aria-label="color.pick" data-i18n-title="color.pick"></button>
+                <input id="walls-color" class="color-hex" type="text" spellcheck="false" autocomplete="off" maxlength="7" />
+              </div>
+            </section>
+          </details>
+        </div>
+      </aside>
+
+      <button id="tools-show" class="tools-show" type="button" data-i18n="tools.show" data-i18n-title="tools.show.hint" hidden></button>
+
+      <!-- Where one looks from: through the camera or the free work view (key 0). -->
+      <div id="view-mode" class="view-mode tool">
+        <span id="view-mode-name" class="view-mode-name" data-i18n="view.mode.camera"></span>
+        <button id="view-mode-toggle" type="button"><span id="view-mode-toggle-label" data-i18n="camera.leave"></span><kbd>0</kbd></button>
+      </div>
+      <!-- The selected camera's picture, drawn by the renderer into this rectangle. -->
+      <button id="camera-preview" class="camera-preview tool" type="button" hidden><span data-i18n="camera.preview"></span></button>
+
+      <p id="status" class="status" role="status" hidden></p>
+
+      <div id="drop-hint" class="drop-hint" data-i18n="model.drop" hidden></div>
+
+      <dialog id="credits" class="dialog credits">
+        <h2 data-i18n="credits.title"></h2>
+        <div id="credits-models"><!-- one paragraph per standard model, from src/models.ts --></div>
+        <p data-i18n="credits.plaster"></p>
+        <p data-i18n="credits.font"></p>
+        <p data-i18n="credits.code"></p>
+        <p>
+          <span data-i18n="credits.licenses"></span>:
+          <span id="credits-model-licenses"></span>
+          <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">creativecommons.org</a> ·
+          <a href="./licenses/Pretendard-OFL-1.1.txt" target="_blank">Pretendard (OFL 1.1)</a> ·
+          <a href="./licenses/three.js-MIT.txt" target="_blank">three.js (MIT)</a> ·
+          <a href="./licenses/meshoptimizer-MIT.txt" target="_blank">meshoptimizer (MIT)</a>
+        </p>
+        <form method="dialog"><button data-i18n="dialog.close"></button></form>
+      </dialog>
+
+      <!-- What key, fill and sky light are for, and what the three lamp types do (for drawing). -->
+      <dialog id="light-guide" class="dialog guide">
+        <h2 data-i18n="guide.title" tabindex="-1" autofocus></h2>
+        <p data-i18n="guide.intro"></p>
+        <h3 data-i18n="guide.roles"></h3>
+        <dl>
+          <dt data-i18n="lamp.key"></dt>
+          <dd data-i18n="guide.key"></dd>
+          <dt data-i18n="lamp.fill"></dt>
+          <dd data-i18n="guide.fill"></dd>
+          <dt data-i18n="sky.title"></dt>
+          <dd data-i18n="guide.sky"></dd>
+        </dl>
+        <h3 data-i18n="guide.types"></h3>
+        <dl>
+          <dt><svg class="lamp-swatch" data-swatch="directional" viewBox="-10 -10 20 20" aria-hidden="true"></svg><span data-i18n="light.type.directional"></span></dt>
+          <dd data-i18n="guide.directional"></dd>
+          <dt><svg class="lamp-swatch" data-swatch="spot" viewBox="-10 -10 20 20" aria-hidden="true"></svg><span data-i18n="light.type.spot"></span></dt>
+          <dd data-i18n="guide.spot"></dd>
+          <dt><svg class="lamp-swatch" data-swatch="point" viewBox="-10 -10 20 20" aria-hidden="true"></svg><span data-i18n="light.type.point"></span></dt>
+          <dd data-i18n="guide.point"></dd>
+        </dl>
+        <p class="guide-tip" data-i18n="guide.tip"></p>
+        <form method="dialog"><button data-i18n="dialog.close"></button></form>
+      </dialog>
+
+      <dialog id="help" class="dialog help">
+        <h2 data-i18n="help.title"></h2>
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="help.col.action"></th>
+              <th data-i18n="help.col.mouse"></th>
+              <th data-i18n="help.col.touch"></th>
+              <th data-i18n="help.col.keys"></th>
+            </tr>
+          </thead>
+          <tbody id="help-rows"></tbody>
+        </table>
+        <form method="dialog"><button data-i18n="dialog.close"></button></form>
+      </dialog>
+
+      <!-- Phones: the screen is too small for picture and settings; said once, then the app opens anyway. -->
+      <dialog id="phone-note" class="dialog phone-note">
+        <h2 data-i18n="phone.title"></h2>
+        <p data-i18n="phone.body"></p>
+        <form method="dialog"><button data-i18n="phone.continue"></button></form>
+      </dialog>
+      <div id="fatal" class="fatal" role="alert" hidden>
+        <h1 data-i18n="webgl.title"></h1>
+        <p data-i18n="webgl.body"></p>
+      </div>
+    </main>
+    <!-- The colour picker of every colour field (src/colorPicker.ts), the same in every browser. -->
+    <div id="color-picker" class="color-picker" popover role="dialog" data-i18n-aria-label="color.picker">
+      <div class="cp-square" role="slider" tabindex="0" autofocus data-i18n-aria-label="color.sv"><span class="cp-thumb"></span></div>
+      <div class="cp-hue" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="360" data-i18n-aria-label="color.hue"><span class="cp-thumb"></span></div>
+      <div class="cp-compare">
+        <button class="cp-before" type="button" data-i18n-aria-label="color.before" data-i18n-title="color.before"></button>
+        <span class="cp-now" data-i18n-title="color.now"></span>
+      </div>
+    </div>
+  </body>
+</html>

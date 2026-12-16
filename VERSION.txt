@@ -1,0 +1,1 @@
+Build of 5789188 (2026-12-16): Keep a waiting undo step before the next input changes the scene
